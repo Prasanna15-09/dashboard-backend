@@ -1,63 +1,25 @@
 import express from "express";
-import { eq } from "drizzle-orm";
-import { index } from "./db";
-import { demoUsers } from "./db/schema";
+import cors from "cors";
+import subjectsRouter from "./routes/subjects";
 
 const app = express();
 const port = 8000;
 
+if (!process.env.FRONTEND_URL) throw new Error("FRONTEND_URL is not set in .env file");
+
+app.use(cors({
+    origin: process.env.FRONTEND_URL,
+    methods : [ "GET", "POST", "PUT", "DELETE" ],
+    credentials : true
+}))
 app.use(express.json());
 
-app.get("/", (req, res) => {
-    res.send("Welcome to the API");
-});
+app.use("/api/subjects", subjectsRouter)
 
-// CREATE
-app.post("/users", async (req, res) => {
-    const { name, email } = req.body;
-
-    const [user] = await index
-        .insert(demoUsers)
-        .values({ name, email })
-        .returning();
-
-    res.json(user);
-});
-
-// READ
-app.get("/users/:id", async (req, res) => {
-    const id = Number(req.params.id);
-
-    const users = await index
-        .select()
-        .from(demoUsers)
-        .where(eq(demoUsers.id, id));
-
-    res.json(users[0]);
-});
-
-// UPDATE
-app.put("/users/:id", async (req, res) => {
-    const id = Number(req.params.id);
-    const { name } = req.body;
-
-    const [updated] = await index
-        .update(demoUsers)
-        .set({ name })
-        .where(eq(demoUsers.id, id))
-        .returning();
-
-    res.json(updated);
-});
-
-// DELETE
-app.delete("/users/:id", async (req, res) => {
-    const id = Number(req.params.id);
-
-    await index.delete(demoUsers).where(eq(demoUsers.id, id));
-    res.sendStatus(204);
+app.use("/", (req, res)=> {
+    res.send("Hello World!");
 });
 
 app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
-});
+    console.log(`Server started on port ${port}`);
+})
